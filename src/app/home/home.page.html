@@ -1,0 +1,309 @@
+<ion-header [translucent]="true">
+  <ion-toolbar color="primary">
+    <ion-title>
+      📡 Radar Juegos
+    </ion-title>
+    @if (servicioAuth.jugadorActual(); as jugador) {
+      <ion-badge slot="end" color="warning" class="insignia-puntos-header">
+        🏆 {{ jugador.puntosTotales }} pts
+      </ion-badge>
+      <ion-button slot="end" fill="clear" color="light" (click)="salirDelRadar()">
+        <ion-icon slot="icon-only" name="log-out-outline"></ion-icon>
+      </ion-button>
+    }
+  </ion-toolbar>
+
+  <!-- Barra de navegación superior entre Radar y Ranking cuando el usuario ya ingresó -->
+  @if (servicioAuth.jugadorActual()) {
+    <ion-toolbar>
+      <ion-segment [value]="pestanaActiva()" (ionChange)="cambiarPestana($event)">
+        <ion-segment-button value="radar">
+          <ion-icon name="map-outline"></ion-icon>
+          <ion-label>Mapa & Rivales</ion-label>
+        </ion-segment-button>
+        <ion-segment-button value="ranking">
+          <ion-icon name="trophy-outline"></ion-icon>
+          <ion-label>Ranking Global</ion-label>
+        </ion-segment-button>
+      </ion-segment>
+    </ion-toolbar>
+  }
+</ion-header>
+
+<ion-content [fullscreen]="true" class="ion-padding">
+  <!-- VISTA 1: PANTALLA DE INICIO DE SESIÓN Y REGISTRO CON CORREO Y CONTRASEÑA -->
+  @if (!servicioAuth.jugadorActual()) {
+    <div class="contenedor-login">
+      <ion-card class="tarjeta-login">
+        <ion-card-header>
+          <ion-card-subtitle>Geolocalización & Minijuegos</ion-card-subtitle>
+          <ion-card-title>
+            {{ modoRegistro() ? 'Crear Cuenta de Jugador' : 'Iniciar Sesión en el Radar' }}
+          </ion-card-title>
+        </ion-card-header>
+        <ion-card-content>
+          <p class="descripcion-login">
+            {{
+              modoRegistro()
+                ? 'Regístrate para guardar tu puntaje, victorias y posición en el ranking global.'
+                : 'Ingresa con tu correo y contraseña para activar el radar y retar a jugadores cercanos.'
+            }}
+          </p>
+
+          <!-- Campo Apodo (solo visible al crear una cuenta nueva) -->
+          @if (modoRegistro()) {
+            <ion-item fill="outline" class="campo-apodo">
+              <ion-input
+                label="Apodo Público (visible en el mapa)"
+                labelPlacement="floating"
+                placeholder="Ej. CarlosGamer"
+                [(ngModel)]="apodoIngresado"
+              ></ion-input>
+            </ion-item>
+          }
+
+          <!-- Campo Correo Electrónico -->
+          <ion-item fill="outline" class="campo-apodo">
+            <ion-input
+              type="email"
+              label="Correo Electrónico"
+              labelPlacement="floating"
+              placeholder="correo@ejemplo.com"
+              [(ngModel)]="correoIngresado"
+            ></ion-input>
+          </ion-item>
+
+          <!-- Campo Contraseña -->
+          <ion-item fill="outline" class="campo-apodo">
+            <ion-input
+              type="password"
+              label="Contraseña (mínimo 6 caracteres)"
+              labelPlacement="floating"
+              placeholder="******"
+              [(ngModel)]="contrasenaIngresada"
+              (keyup.enter)="procesarAcceso()"
+            ></ion-input>
+          </ion-item>
+
+          <!-- Botón Principal -->
+          <ion-button
+            expand="block"
+            color="primary"
+            class="boton-entrar"
+            [disabled]="cargandoIngreso()"
+            (click)="procesarAcceso()"
+          >
+            <ion-icon
+              slot="start"
+              [name]="modoRegistro() ? 'person-add-outline' : 'log-in-outline'"
+            ></ion-icon>
+            {{
+              cargandoIngreso()
+                ? 'Conectando...'
+                : modoRegistro()
+                  ? 'Registrarme y Activar Radar'
+                  : 'Entrar al Radar'
+            }}
+          </ion-button>
+
+          <!-- Botón para alternar entre Login y Registro -->
+          <ion-button
+            expand="block"
+            fill="clear"
+            color="medium"
+            size="small"
+            class="boton-entrar"
+            (click)="alternarModoAcceso()"
+          >
+            {{
+              modoRegistro()
+                ? '¿Ya tienes cuenta? Inicia sesión aquí'
+                : '¿Aún no tienes cuenta? Regístrate gratis'
+            }}
+          </ion-button>
+        </ion-card-content>
+      </ion-card>
+    </div>
+  } @else {
+    <!-- VISTA 2: CONTENIDO PRINCIPAL CON SESIÓN INICIADA (Usamos [hidden] para no destruir el mapa) -->
+    <div [hidden]="pestanaActiva() !== 'radar'">
+      <!-- TARJETA DEL MAPA EN TIEMPO REAL -->
+      <ion-card class="tarjeta-mapa">
+        <div class="contenedor-mapa-relativo">
+          <div id="mapa-radar" class="lienzo-mapa"></div>
+          <ion-button
+            size="small"
+            color="light"
+            class="boton-centrar-gps"
+            (click)="centrarEnMiUbicacion()"
+          >
+            <ion-icon slot="icon-only" name="locate-outline" color="primary"></ion-icon>
+          </ion-button>
+        </div>
+
+        <ion-card-content>
+          <!-- Control parametrizable del Radio de Juego en metros -->
+          <div class="control-radio">
+            <div class="etiqueta-radio">
+              <span>🎯 Radio permitido para jugar:</span>
+              <ion-badge color="success">{{ servicioRadar.radioJuegoMetros() }} metros</ion-badge>
+            </div>
+            <ion-range
+              min="50"
+              max="1000"
+              step="50"
+              [value]="servicioRadar.radioJuegoMetros()"
+              color="success"
+              (ionChange)="alCambiarRadio($event)"
+            ></ion-range>
+          </div>
+
+          <!-- Interruptor de Modo Fantasma -->
+          <ion-item lines="none" class="item-fantasma">
+            <ion-icon slot="start" name="eye-off-outline" color="medium"></ion-icon>
+            <ion-label>Modo Fantasma (ocultar mi ubicación)</ion-label>
+            <ion-toggle
+              [checked]="servicioRadar.modoFantasmaActivo()"
+              (ionChange)="alCambiarModoFantasma($event)"
+            ></ion-toggle>
+          </ion-item>
+        </ion-card-content>
+      </ion-card>
+
+      <!-- LISTA DE JUGADORES DETECTADOS EN EL RADAR -->
+      <ion-card>
+        <ion-card-header>
+          <ion-card-title class="titulo-seccion">
+            <ion-icon name="people-outline" color="primary"></ion-icon>
+            Jugadores Cercanos ({{ servicioRadar.jugadoresCercanos().length }})
+          </ion-card-title>
+          <ion-card-subtitle>
+            Solo puedes retar a quienes estén dentro de {{ servicioRadar.radioJuegoMetros() }}m
+          </ion-card-subtitle>
+        </ion-card-header>
+
+        <ion-card-content>
+          @if (servicioRadar.jugadoresCercanos().length === 0) {
+            <div class="sin-jugadores">
+              <p>📡 Escaneando zona... Aún no hay otros jugadores activos cerca.</p>
+            </div>
+          } @else {
+            <ion-list>
+              @for (rival of servicioRadar.jugadoresCercanos(); track rival.idUsuario) {
+                <div class="tarjeta-rival">
+                  <div class="info-rival">
+                    <div>
+                      <strong>{{ rival.nombreJugador }}</strong>
+                      <div class="distancia-texto">
+                        Distancia: <strong>{{ rival.distanciaMetros }} m</strong>
+                      </div>
+                    </div>
+
+                    @if (rival.dentroDeRadioJuego) {
+                      <ion-badge color="success">En rango</ion-badge>
+                    } @else {
+                      <ion-badge color="medium">Muy lejos</ion-badge>
+                    }
+                  </div>
+
+                  <!-- Botones para retar a los 6 minijuegos (habilitados solo si está dentro del radio) -->
+                  @if (rival.dentroDeRadioJuego && rival.estado === 'disponible') {
+                    <div class="botones-juegos-rival">
+                      <ion-button size="small" color="primary" (click)="retarAJugador(rival, 'gato')">
+                        ❌⭕ Gato
+                      </ion-button>
+                      <ion-button
+                        size="small"
+                        color="tertiary"
+                        (click)="retarAJugador(rival, 'piedra_papel_tijera')"
+                      >
+                        ✂️ P-P-T
+                      </ion-button>
+                      <ion-button size="small" color="secondary" (click)="retarAJugador(rival, 'memoria')">
+                        🧠 Memoria
+                      </ion-button>
+                      <ion-button size="small" color="warning" (click)="retarAJugador(rival, 'ahorcado')">
+                        🔤 Ahorcado
+                      </ion-button>
+                      <ion-button size="small" color="danger" (click)="retarAJugador(rival, 'damas')">
+                        🔴 Damas
+                      </ion-button>
+                      <ion-button size="small" color="dark" (click)="retarAJugador(rival, 'ajedrez')">
+                        ♚ Ajedrez
+                      </ion-button>
+                    </div>
+                  } @else if (rival.estado === 'en_partida') {
+                    <p class="estado-ocupado">🎮 Jugando una partida en este momento...</p>
+                  } @else {
+                    <p class="estado-lejos">
+                      Acércate a menos de {{ servicioRadar.radioJuegoMetros() }}m para desbloquear los juegos.
+                    </p>
+                  }
+                </div>
+              }
+            </ion-list>
+          }
+        </ion-card-content>
+      </ion-card>
+    </div>
+
+    <!-- VISTA 3: TABLA DE RANKING DE PUNTUACIÓN EN TIEMPO REAL -->
+    @if (pestanaActiva() === 'ranking') {
+      <ion-card>
+        <ion-card-header>
+          <ion-card-title class="titulo-seccion">
+            <ion-icon name="trophy-outline" color="warning"></ion-icon>
+            Tabla de Posiciones (Ranking)
+          </ion-card-title>
+          <ion-card-subtitle>
+            Gana partidas (+100 pts) o empata (+50 pts) para subir de puesto
+          </ion-card-subtitle>
+        </ion-card-header>
+
+        <ion-card-content>
+          <ion-list>
+            @for (item of servicioAuth.tablaRanking(); track item.idUsuario; let pos = $index) {
+              <ion-item [class.mi-fila-ranking]="item.idUsuario === servicioAuth.jugadorActual()?.idUsuario">
+                <div slot="start" class="posicion-numero">
+                  @if (pos === 0) {
+                    🥇
+                  } @else if (pos === 1) {
+                    🥈
+                  } @else if (pos === 2) {
+                    🥉
+                  } @else {
+                    #{{ pos + 1 }}
+                  }
+                </div>
+
+                <ion-label>
+                  <h2>
+                    <strong>{{ item.nombreJugador }}</strong>
+                    @if (item.idUsuario === servicioAuth.jugadorActual()?.idUsuario) {
+                      <span> (Tú)</span>
+                    }
+                  </h2>
+                  <p>Victorias: {{ item.partidasGanadas }} | Partidas: {{ item.partidasJugadas }}</p>
+                </ion-label>
+
+                <ion-badge slot="end" color="primary">
+                  {{ item.puntosTotales }} pts
+                </ion-badge>
+              </ion-item>
+            }
+          </ion-list>
+        </ion-card-content>
+      </ion-card>
+    }
+
+    <!-- COMPONENTE SUPERPUESTO DE ARENA DE JUEGO (CUANDO HAY RETO O PARTIDA ACTIVA) -->
+    @if (servicioPartidas.partidaActiva(); as partidaActual) {
+      @if (servicioAuth.jugadorActual(); as miJugador) {
+        <app-arena-juego
+          [partida]="partidaActual"
+          [jugadorActual]="miJugador"
+        ></app-arena-juego>
+      }
+    }
+  }
+</ion-content>

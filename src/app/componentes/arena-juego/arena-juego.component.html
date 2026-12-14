@@ -1,0 +1,272 @@
+<div class="arena-contenedor">
+  <ion-card class="tarjeta-arena">
+    <!-- Encabezado con el nombre del juego y los rivales -->
+    <ion-card-header>
+      <div class="encabezado-duelo">
+        <ion-badge color="primary">{{ nombreMinijuego }}</ion-badge>
+        <ion-badge color="warning">+{{ partida.puntosEnJuego }} pts</ion-badge>
+      </div>
+      <ion-card-title class="titulo-rivales">
+        {{ partida.nombreJugador1 }} <span class="versus">VS</span> {{ partida.nombreJugador2 }}
+      </ion-card-title>
+      @if (partida.estado === 'en_curso') {
+        <ion-card-subtitle>
+          @if (partida.tipoJuego !== 'piedra_papel_tijera') {
+            <span>
+              {{ esMiTurno ? '🟢 ¡ES TU TURNO!' : '⏳ Esperando movimiento del rival...' }}
+            </span>
+          } @else {
+            <span>
+              Ronda {{ datosPpt.rondaActual }} de 3 — Marcador: {{ datosPpt.puntosRondaJugador1 }} a {{ datosPpt.puntosRondaJugador2 }}
+            </span>
+          }
+        </ion-card-subtitle>
+      }
+    </ion-card-header>
+
+    <ion-card-content>
+      <!-- ESTADO 1: INVITACIÓN PENDIENTE -->
+      @if (partida.estado === 'invitacion') {
+        <div class="estado-espera">
+          @if (soyJugador1) {
+            <p>
+              ⏳ Esperando que <strong>{{ partida.nombreJugador2 }}</strong> acepte tu reto...
+            </p>
+          } @else {
+            <div class="caja-invitacion-recibida">
+              <h3>⚔️ ¡Te han retado a un duelo!</h3>
+              <p><strong>{{ partida.nombreJugador1 }}</strong> quiere jugar contigo.</p>
+              <div class="botones-invitacion">
+                <ion-button color="success" expand="block" (click)="aceptarReto()">
+                  Aceptar Duelo
+                </ion-button>
+                <ion-button color="danger" fill="outline" expand="block" (click)="cancelarOAbandonar()">
+                  Rechazar
+                </ion-button>
+              </div>
+            </div>
+          }
+        </div>
+      }
+
+      <!-- ESTADO 2: PARTIDA EN CURSO -->
+      @if (partida.estado === 'en_curso') {
+        <div>
+          <!-- 1. TABLERO GATO -->
+          @if (partida.tipoJuego === 'gato') {
+            <div class="tablero-gato">
+              @for (celda of tableroGatoSeguro; track $index; let i = $index) {
+                <button
+                  class="casilla-gato"
+                  [disabled]="!esMiTurno || celda !== ''"
+                  (click)="tocarCasillaGato(i)"
+                >
+                  <span [class.simbolo-x]="celda === 'X'" [class.simbolo-o]="celda === 'O'">
+                    {{ celda }}
+                  </span>
+                </button>
+              }
+            </div>
+          }
+
+          <!-- 2. TABLERO PIEDRA, PAPEL O TIJERA -->
+          @if (partida.tipoJuego === 'piedra_papel_tijera') {
+            <div class="tablero-ppt">
+              @if (yaElegiPpt) {
+                <div class="mensaje-espera-ppt">
+                  ✅ Ya elegiste tu jugada. Esperando al rival...
+                </div>
+              } @else {
+                <ion-grid>
+                  <ion-row>
+                    <ion-col size="4">
+                      <ion-button expand="block" color="tertiary" (click)="seleccionarPpt('piedra')">
+                        🪨 Piedra
+                      </ion-button>
+                    </ion-col>
+                    <ion-col size="4">
+                      <ion-button expand="block" color="secondary" (click)="seleccionarPpt('papel')">
+                        📄 Papel
+                      </ion-button>
+                    </ion-col>
+                    <ion-col size="4">
+                      <ion-button expand="block" color="primary" (click)="seleccionarPpt('tijera')">
+                        ✂️ Tijera
+                      </ion-button>
+                    </ion-col>
+                  </ion-row>
+                </ion-grid>
+              }
+            </div>
+          }
+
+          <!-- 3. TABLERO MEMORIA RÁPIDA -->
+          @if (partida.tipoJuego === 'memoria') {
+            <div class="tablero-memoria">
+              <div class="marcador-memoria">
+                <span>{{ partida.nombreJugador1 }}: <strong>{{ datosMemoria.paresJugador1 }}</strong> pares</span>
+                <span>{{ partida.nombreJugador2 }}: <strong>{{ datosMemoria.paresJugador2 }}</strong> pares</span>
+              </div>
+              <div class="grilla-cartas">
+                @for (carta of datosMemoria.cartas; track $index; let i = $index) {
+                  <button
+                    class="carta-memoria"
+                    [class.carta-visible]="esCartaVisible(i)"
+                    [disabled]="!esMiTurno || esCartaVisible(i)"
+                    (click)="tocarCartaMemoria(i)"
+                  >
+                    {{ esCartaVisible(i) ? carta : '❓' }}
+                  </button>
+                }
+              </div>
+            </div>
+          }
+
+          <!-- 4. TABLERO AHORCADO -->
+          @if (partida.tipoJuego === 'ahorcado') {
+            <div class="tablero-ahorcado">
+              <div class="info-ahorcado">
+                <span>Pista: <strong>{{ datosAhorcado.categoria }}</strong></span>
+                <ion-badge [color]="datosAhorcado.erroresCometidos >= 4 ? 'danger' : 'medium'">
+                  Vidas: {{ datosAhorcado.maxErrores - datosAhorcado.erroresCometidos }} / {{ datosAhorcado.maxErrores }}
+                </ion-badge>
+              </div>
+
+              <div class="marcador-memoria">
+                <span>{{ partida.nombreJugador1 }}: <strong>{{ datosAhorcado.aciertosJugador1 }}</strong> letras</span>
+                <span>{{ partida.nombreJugador2 }}: <strong>{{ datosAhorcado.aciertosJugador2 }}</strong> letras</span>
+              </div>
+
+              <div class="palabra-oculta">
+                @for (char of letrasPalabraAhorcado; track $index) {
+                  <span class="espacio-letra">{{ char }}</span>
+                }
+              </div>
+
+              <div class="teclado-ahorcado">
+                @for (letra of abecedario; track letra) {
+                  <button
+                    class="tecla-letra"
+                    [disabled]="!esMiTurno || letraYaProbada(letra)"
+                    (click)="seleccionarLetraAhorcado(letra)"
+                  >
+                    {{ letra }}
+                  </button>
+                }
+              </div>
+            </div>
+          }
+
+          <!-- 5. TABLERO DAMAS CLÁSICAS (8x8) -->
+          @if (partida.tipoJuego === 'damas') {
+            <div class="tablero-8x8-contenedor">
+              <div class="marcador-memoria">
+                <span>⚪ {{ partida.nombreJugador1 }} ({{ datosDamas.fichasCapturadasJugador1 }} cap.)</span>
+                <span>🔴 {{ partida.nombreJugador2 }} ({{ datosDamas.fichasCapturadasJugador2 }} cap.)</span>
+              </div>
+              <div class="grilla-8x8">
+                @for (celda of tablero64Seguro; track $index; let i = $index) {
+                  <button
+                    class="casilla-8x8"
+                    [class.casilla-oscura]="esCasillaOscura(i)"
+                    [class.casilla-clara]="!esCasillaOscura(i)"
+                    [class.casilla-seleccionada]="casillaSeleccionada() === i"
+                    (click)="tocarCasillaTablero8x8(i)"
+                  >
+                    @if (celda === 'b' || celda === 'B') {
+                      <span class="ficha-dama ficha-blanca">{{ celda === 'B' ? '👑' : '' }}</span>
+                    } @else if (celda === 'n' || celda === 'N') {
+                      <span class="ficha-dama ficha-roja">{{ celda === 'N' ? '👑' : '' }}</span>
+                    }
+                  </button>
+                }
+              </div>
+            </div>
+          }
+
+          <!-- 6. TABLERO AJEDREZ RELÁMPAGO (8x8) -->
+          @if (partida.tipoJuego === 'ajedrez') {
+            <div class="tablero-8x8-contenedor">
+              <div class="marcador-memoria">
+                <span>♔ Blancas: <strong>{{ partida.nombreJugador1 }}</strong></span>
+                <span>♚ Negras: <strong>{{ partida.nombreJugador2 }}</strong></span>
+              </div>
+              <div class="grilla-8x8">
+               @for (pieza of tablero64Seguro; track $index; let i = $index) {
+                  <button
+                    class="casilla-8x8 pieza-ajedrez"
+                    [class.casilla-oscura]="esCasillaOscura(i)"
+                    [class.casilla-clara]="!esCasillaOscura(i)"
+                    [class.casilla-seleccionada]="casillaSeleccionada() === i"
+                    (click)="tocarCasillaTablero8x8(i)"
+                  >
+                    {{ obtenerSimboloAjedrez(pieza) }}
+                  </button>
+                }
+              </div>
+            </div>
+          }
+        </div>
+      }
+
+      <!-- ESTADO 3: PARTIDA FINALIZADA -->
+      @if (partida.estado === 'finalizada') {
+        <div class="resultado-final">
+          <ion-icon name="trophy-outline" color="warning" class="icono-trofeo"></ion-icon>
+          @if (partida.idGanador === 'empate') {
+            <h2>🤝 ¡EMPATE! (+50 pts c/u)</h2>
+          } @else if (partida.idGanador === jugadorActual.idUsuario) {
+            <h2>🎉 ¡GANASTE LA PARTIDA! (+{{ partida.puntosEnJuego }} pts)</h2>
+          } @else {
+            <h2>😅 ¡Has perdido esta vez! (+25 pts por participar)</h2>
+          }
+          <ion-button expand="block" color="primary" (click)="cerrarAlFinalizar()">
+            Volver al Mapa Radar
+          </ion-button>
+        </div>
+      }
+
+      <!-- SECCIÓN DE MENSAJES RÁPIDOS -->
+      @if (partida.estado === 'en_curso' || partida.estado === 'finalizada') {
+        <div class="seccion-mensajes-rapidos">
+          <div class="titulo-mensajes">
+            <ion-icon name="chatbubble-ellipses-outline"></ion-icon>
+            <span>Mensajes rápidos de partida</span>
+          </div>
+
+          @if (listaMensajesRapidos.length > 0) {
+            <div class="lista-mensajes-recibidos">
+              @for (msg of listaMensajesRapidos; track msg.idMensaje) {
+                <div class="burbuja-rapida">
+                  <strong>{{ msg.nombreEmisor }}:</strong> {{ msg.textoPredefinido }}
+                </div>
+              }
+            </div>
+          }
+
+          <div class="chips-frases">
+            @for (frase of mensajesRapidos; track frase) {
+              <ion-chip color="medium" (click)="enviarFrase(frase)">
+                <ion-label>{{ frase }}</ion-label>
+              </ion-chip>
+            }
+          </div>
+        </div>
+      }
+
+      @if (partida.estado === 'en_curso' || (partida.estado === 'invitacion' && soyJugador1)) {
+        <ion-button
+          fill="clear"
+          color="danger"
+          size="small"
+          expand="block"
+          class="boton-abandonar"
+          (click)="cancelarOAbandonar()"
+        >
+          <ion-icon slot="start" name="close-circle-outline"></ion-icon>
+          Abandonar / Cancelar Duelo
+        </ion-button>
+      }
+    </ion-card-content>
+  </ion-card>
+</div>
