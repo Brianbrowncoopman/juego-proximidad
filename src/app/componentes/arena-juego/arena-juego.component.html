@@ -57,6 +57,7 @@
             <div class="tablero-gato">
               @for (celda of tableroGatoSeguro; track $index; let i = $index) {
                 <button
+                  type="button"
                   class="casilla-gato"
                   [disabled]="!esMiTurno || celda !== ''"
                   (click)="tocarCasillaGato(i)"
@@ -110,6 +111,7 @@
               <div class="grilla-cartas">
                 @for (carta of datosMemoria.cartas; track $index; let i = $index) {
                   <button
+                    type="button"
                     class="carta-memoria"
                     [class.carta-visible]="esCartaVisible(i)"
                     [disabled]="!esMiTurno || esCartaVisible(i)"
@@ -146,6 +148,7 @@
               <div class="teclado-ahorcado">
                 @for (letra of abecedario; track letra) {
                   <button
+                    type="button"
                     class="tecla-letra"
                     [disabled]="!esMiTurno || letraYaProbada(letra)"
                     (click)="seleccionarLetraAhorcado(letra)"
@@ -157,20 +160,51 @@
             </div>
           }
 
-          <!-- 5. TABLERO DAMAS CLÁSICAS (8x8) -->
+          <!-- 5. TABLERO DAMAS CLÁSICAS (8x8) --><!-- 5. TABLERO DAMAS ESPAÑOLAS (8x8) -->
           @if (partida.tipoJuego === 'damas') {
             <div class="tablero-8x8-contenedor">
               <div class="marcador-memoria">
-                <span>⚪ {{ partida.nombreJugador1 }} ({{ datosDamas.fichasCapturadasJugador1 }} cap.)</span>
-                <span>🔴 {{ partida.nombreJugador2 }} ({{ datosDamas.fichasCapturadasJugador2 }} cap.)</span>
+                <span>⚪ Blancas: <strong>{{ partida.nombreJugador1 }}</strong> ({{ datosDamas.fichasCapturadasJugador1 || 0 }})</span>
+                <span>🔴 Rojas: <strong>{{ partida.nombreJugador2 }}</strong> ({{ datosDamas.fichasCapturadasJugador2 || 0 }})</span>
               </div>
+
+              @if (datosDamas.mensajeRegla) {
+                <div class="marcador-memoria">
+                  <span>{{ datosDamas.mensajeRegla }}</span>
+                </div>
+              }
+
+              @if (esMiTurno) {
+                <div class="marcador-memoria">
+                  <span>
+                    @if (avisoMovimientoDamas()) {
+                      ⚠️ {{ avisoMovimientoDamas() }}
+                    } @else if (estadoReglasDamas.hayCapturaObligatoria) {
+                      {{ estadoReglasDamas.mensajeGuia }}
+                    } @else if (casillaSeleccionada() !== null) {
+                      ✅ Ficha seleccionada: toca una casilla diagonal válida
+                    } @else {
+                      {{
+                        soyJugador1
+                          ? '👆 Toca una de tus fichas BLANCAS (abajo)'
+                          : '👆 Toca una de tus fichas ROJAS (arriba)'
+                      }}
+                    }
+                  </span>
+                </div>
+              }
+
               <div class="grilla-8x8">
                 @for (celda of tablero64Seguro; track $index; let i = $index) {
-                  <button
+                  <div
+                    role="button"
+                    tabindex="0"
                     class="casilla-8x8"
                     [class.casilla-oscura]="esCasillaOscura(i)"
                     [class.casilla-clara]="!esCasillaOscura(i)"
-                    [class.casilla-seleccionada]="casillaSeleccionada() === i"
+                    [class.casilla-seleccionada]="
+                      casillaSeleccionada() === i || datosDamas.fichaObligadaCadena === i
+                    "
                     (click)="tocarCasillaTablero8x8(i)"
                   >
                     @if (celda === 'b' || celda === 'B') {
@@ -178,7 +212,7 @@
                     } @else if (celda === 'n' || celda === 'N') {
                       <span class="ficha-dama ficha-roja">{{ celda === 'N' ? '👑' : '' }}</span>
                     }
-                  </button>
+                  </div>
                 }
               </div>
             </div>
@@ -191,9 +225,26 @@
                 <span>♔ Blancas: <strong>{{ partida.nombreJugador1 }}</strong></span>
                 <span>♚ Negras: <strong>{{ partida.nombreJugador2 }}</strong></span>
               </div>
+
+              @if (esMiTurno) {
+                <div class="marcador-memoria">
+                  <span>
+                    {{
+                      casillaSeleccionada() !== null
+                        ? '✅ Pieza seleccionada: ahora toca la casilla destino'
+                        : soyJugador1
+                          ? '👆 Toca una de tus piezas BLANCAS (abajo)'
+                          : '👆 Toca una de tus piezas NEGRAS (arriba)'
+                    }}
+                  </span>
+                </div>
+              }
+
               <div class="grilla-8x8">
-               @for (pieza of tablero64Seguro; track $index; let i = $index) {
-                  <button
+                @for (pieza of tablero64Seguro; track $index; let i = $index) {
+                  <div
+                    role="button"
+                    tabindex="0"
                     class="casilla-8x8 pieza-ajedrez"
                     [class.casilla-oscura]="esCasillaOscura(i)"
                     [class.casilla-clara]="!esCasillaOscura(i)"
@@ -201,7 +252,7 @@
                     (click)="tocarCasillaTablero8x8(i)"
                   >
                     {{ obtenerSimboloAjedrez(pieza) }}
-                  </button>
+                  </div>
                 }
               </div>
             </div>

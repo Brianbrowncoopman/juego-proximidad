@@ -62,6 +62,7 @@ export class ArenaJuegoComponent {
 
   public abecedario = 'ABCDEFGHIJKLMNÑOPQRSTUVWXYZ'.split('');
   public casillaSeleccionada = signal<number | null>(null);
+  public avisoMovimientoDamas = signal<string>('');
 
   constructor() {
     addIcons({
@@ -90,7 +91,7 @@ export class ArenaJuegoComponent {
       case 'ahorcado':
         return 'Duelo de Ahorcado';
       case 'damas':
-        return 'Damas Clásicas';
+        return 'Damas Españolas';
       case 'ajedrez':
         return 'Ajedrez Relámpago';
     }
@@ -122,6 +123,25 @@ export class ArenaJuegoComponent {
 
   public get datosDamas(): DatosDamas {
     return this.partida.datosJuego as DatosDamas;
+  }
+
+  // Obtiene la guía en vivo de las reglas de Damas Españolas para el turno actual
+  public get estadoReglasDamas(): {
+    hayCapturaObligatoria: boolean;
+    mensajeGuia: string;
+  } {
+    if (this.partida.tipoJuego !== 'damas' || !this.esMiTurno) {
+      return { hayCapturaObligatoria: false, mensajeGuia: '' };
+    }
+    const reglas = this.servicioPartidas.obtenerReglasDamasActuales(
+      this.tablero64Seguro,
+      this.soyJugador1,
+      this.datosDamas.fichaObligadaCadena ?? null,
+    );
+    return {
+      hayCapturaObligatoria: reglas.hayCapturaObligatoria,
+      mensajeGuia: reglas.mensajeGuia,
+    };
   }
 
   public get tablero64Seguro(): string[] {
@@ -175,6 +195,7 @@ export class ArenaJuegoComponent {
 
   public async cerrarAlFinalizar(): Promise<void> {
     this.casillaSeleccionada.set(null);
+    this.avisoMovimientoDamas.set('');
     await this.servicioPartidas.salirDePartidaFinalizada(this.jugadorActual.idUsuario);
   }
 
@@ -233,33 +254,49 @@ export class ArenaJuegoComponent {
       return;
     }
 
+    const fichaCadena =
+      this.partida.tipoJuego === 'damas' ? (this.datosDamas.fichaObligadaCadena ?? null) : null;
+
+    if (fichaCadena !== null) {
+      this.casillaSeleccionada.set(fichaCadena);
+    }
+
     const origenActual = this.casillaSeleccionada();
     const tablero = this.tablero64Seguro;
     const piezaTocada = tablero[indice];
 
-    if (this.esMiPieza(piezaTocada)) {
+    if (this.esMiPieza(piezaTocada) && fichaCadena === null) {
+      this.avisoMovimientoDamas.set('');
       this.casillaSeleccionada.set(origenActual === indice ? null : indice);
       return;
     }
 
     if (origenActual !== null) {
-      const exito =
-        this.partida.tipoJuego === 'damas'
-          ? await this.servicioPartidas.moverFichaDamas(
-              this.partida,
-              origenActual,
-              indice,
-              this.jugadorActual.idUsuario,
-            )
-          : await this.servicioPartidas.moverPiezaAjedrez(
-              this.partida,
-              origenActual,
-              indice,
-              this.jugadorActual.idUsuario,
-            );
+      if (this.partida.tipoJuego === 'damas') {
+        const resultado = await this.servicioPartidas.moverFichaDamas(
+          this.partida,
+          origenActual,
+          indice,
+          this.jugadorActual.idUsuario,
+        );
 
-      if (exito) {
-        this.casillaSeleccionada.set(null);
+        if (resultado.exito) {
+          this.avisoMovimientoDamas.set('');
+          this.casillaSeleccionada.set(resultado.fichaObligadaSiguiente ?? null);
+        } else if (resultado.mensajeError) {
+          this.avisoMovimientoDamas.set(resultado.mensajeError);
+        }
+      } else {
+        const exito = await this.servicioPartidas.moverPiezaAjedrez(
+          this.partida,
+          origenActual,
+          indice,
+          this.jugadorActual.idUsuario,
+        );
+
+        if (exito) {
+          this.casillaSeleccionada.set(null);
+        }
       }
     }
   }

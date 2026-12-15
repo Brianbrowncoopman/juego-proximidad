@@ -108,12 +108,14 @@ export interface DatosAhorcado {
   aciertosJugador2: number;
 }
 
-// 5. Damas Clásicas (Tablero 8x8 = 64 casillas)
-// Valores en tablero: '' (vacía), 'b' (ficha blanca J1), 'B' (dama blanca J1), 'n' (ficha negra J2), 'N' (dama negra J2)
+// 5. Damas Españolas (Tablero 8x8 = 64 casillas)
+// Valores en tablero: '.' (vacía), 'b' (ficha blanca J1), 'B' (dama blanca J1), 'n' (ficha negra J2), 'N' (dama negra J2)
 export interface DatosDamas {
   tablero: string[];
   fichasCapturadasJugador1: number;
   fichasCapturadasJugador2: number;
+  fichaObligadaCadena?: number | null;
+  mensajeRegla?: string;
 }
 
 // 6. Ajedrez Relámpago (Tablero 8x8 = 64 casillas)
