@@ -1,4 +1,4 @@
-import { Component, type OnDestroy, inject, signal, effect } from '@angular/core';
+import { Component, type OnDestroy, effect, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import {
   IonBadge,
@@ -325,6 +325,24 @@ export class HomePage implements OnDestroy {
     if (ubicacion && this.mapaLeaflet) {
       this.mapaLeaflet.invalidateSize();
       this.mapaLeaflet.setView([ubicacion.latitud, ubicacion.longitud], 16);
+    }
+  }
+
+  // Botón directo de activación GPS (esencial para iPhone/Safari y Android)
+  public async activarGpsManual(): Promise<void> {
+    const jugador = this.servicioAuth.jugadorActual();
+    if (!jugador) {
+      return;
+    }
+
+    const exito = await this.servicioRadar.solicitarUbicacionDirecta(
+      jugador.idUsuario,
+      jugador.nombreJugador,
+    );
+
+    if (exito) {
+      this.centrarEnMiUbicacion();
+      await this.mostrarMensaje('📍 Ubicación GPS activada correctamente.', 'success');
     }
   }
 

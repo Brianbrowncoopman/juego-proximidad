@@ -86,6 +86,9 @@ export interface DatosPiedraPapelTijera {
   eleccionJugador2: string;
   puntosRondaJugador1: number;
   puntosRondaJugador2: number;
+  ultimaJugadaJugador1?: string;
+  ultimaJugadaJugador2?: string;
+  ultimoResultadoRonda?: 'jugador1' | 'jugador2' | 'empate' | '';
 }
 
 // 3. Memoria Rápida (6 pares)

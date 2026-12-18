@@ -84,17 +84,173 @@
   }
 }
 
-/* 2. Piedra, Papel o Tijera */
-.tablero-ppt {
-  padding: 12px 0;
+/* 2. Piedra, Papel o Tijera (Estilo Gamer) */
+.arena-ppt {
+  background: linear-gradient(160deg, #0f172a 0%, #1e1b4b 100%);
+  border: 1px solid rgba(99, 102, 241, 0.35);
+  border-radius: 18px;
+  padding: 16px 12px;
+  margin-top: 6px;
+}
+
+.marcador-orbes-ppt {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 14px;
+}
+
+.lado-jugador {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 5px;
+  width: 38%;
+
+  .nombre-lado {
+    font-size: 0.78rem;
+    font-weight: 700;
+    color: #e2e8f0;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    max-width: 100%;
+  }
+}
+
+.orbes {
+  display: flex;
+  gap: 6px;
+
+  .orbe {
+    width: 14px;
+    height: 14px;
+    border-radius: 50%;
+    background: rgba(148, 163, 184, 0.25);
+    border: 2px solid #475569;
+
+    &.activo {
+      background: #10b981;
+      border-color: #6ee7b7;
+      box-shadow: 0 0 10px rgba(16, 185, 129, 0.8);
+    }
+  }
+}
+
+.badge-ronda-ppt {
+  background: rgba(245, 158, 11, 0.18);
+  border: 1px solid #f59e0b;
+  color: #fbbf24;
+  font-weight: 900;
+  font-size: 0.82rem;
+  padding: 4px 10px;
+  border-radius: 999px;
+}
+
+.zona-vs-ppt {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: 16px;
+  margin: 12px 0 16px;
+}
+
+.slot-jugada {
+  width: 78px;
+  height: 78px;
+  border-radius: 20px;
+  background: rgba(15, 23, 42, 0.85);
+  border: 2px dashed rgba(148, 163, 184, 0.45);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+
+  &.listo {
+    border-style: solid;
+    border-color: #38bdf8;
+    box-shadow: 0 0 16px rgba(56, 189, 248, 0.35);
+  }
+
+  .emoji-gigante {
+    font-size: 2.3rem;
+  }
+}
+
+.texto-vs-neon {
+  font-weight: 900;
+  font-size: 1.1rem;
+  color: #f43f5e;
+  text-shadow: 0 0 10px rgba(244, 63, 94, 0.65);
+}
+
+.banner-resultado-ronda {
   text-align: center;
+  font-weight: 800;
+  font-size: 0.86rem;
+  padding: 8px;
+  border-radius: 10px;
+  background: rgba(56, 189, 248, 0.15);
+  color: #7dd3fc;
+  margin-bottom: 12px;
 }
 
 .mensaje-espera-ppt {
-  padding: 16px;
-  background: var(--ion-color-light);
+  padding: 14px;
+  background: rgba(15, 23, 42, 0.7);
+  border: 1px solid rgba(56, 189, 248, 0.35);
+  color: #e2e8f0;
   border-radius: 12px;
   font-weight: 600;
+  text-align: center;
+}
+
+.cartas-ppt {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 10px;
+}
+
+.carta-ppt {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  padding: 14px 6px;
+  border-radius: 16px;
+  background: #1e293b;
+  color: #ffffff;
+  font-weight: 800;
+  cursor: pointer;
+  transition: transform 0.12s ease, box-shadow 0.12s ease;
+
+  &:active {
+    transform: scale(0.94);
+  }
+
+  .icono-carta {
+    font-size: 2rem;
+  }
+
+  .nombre-carta {
+    font-size: 0.72rem;
+    letter-spacing: 0.06em;
+  }
+
+  &.piedra {
+    border: 2px solid #a855f7;
+    box-shadow: 0 4px 14px rgba(168, 85, 247, 0.25);
+  }
+
+  &.papel {
+    border: 2px solid #06b6d4;
+    box-shadow: 0 4px 14px rgba(6, 182, 212, 0.25);
+  }
+
+  &.tijera {
+    border: 2px solid #f43f5e;
+    box-shadow: 0 4px 14px rgba(244, 63, 94, 0.25);
+  }
 }
 
 /* 3. Memoria */
@@ -293,10 +449,13 @@
 
 .chips-frases {
   display: flex;
-  flex-wrap: wrap;
-  gap: 4px;
+  flex-wrap: nowrap;
+  overflow-x: auto;
+  gap: 6px;
+  padding-bottom: 4px;
 
   ion-chip {
+    flex: 0 0 auto;
     font-size: 0.72rem;
     height: 24px;
     margin: 0;

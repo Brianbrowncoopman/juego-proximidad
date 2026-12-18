@@ -7,6 +7,9 @@ export function crearDatosInicialesPpt(): DatosPiedraPapelTijera {
     eleccionJugador2: '',
     puntosRondaJugador1: 0,
     puntosRondaJugador2: 0,
+    ultimaJugadaJugador1: '',
+    ultimaJugadaJugador2: '',
+    ultimoResultadoRonda: '',
   };
 }
 
@@ -22,4 +25,17 @@ export function resolverRondaPpt(
     (eleccion1 === 'papel' && eleccion2 === 'piedra') ||
     (eleccion1 === 'tijera' && eleccion2 === 'papel');
   return ganaJugador1 ? 'jugador1' : 'jugador2';
+}
+
+export function obtenerIconoPpt(jugada?: string): string {
+  switch (jugada) {
+    case 'piedra':
+      return '🪨';
+    case 'papel':
+      return '📄';
+    case 'tijera':
+      return '✂️';
+    default:
+      return '❓';
+  }
 }

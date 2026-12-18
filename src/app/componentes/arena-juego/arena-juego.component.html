@@ -72,31 +72,98 @@
 
           <!-- 2. TABLERO PIEDRA, PAPEL O TIJERA -->
           @if (partida.tipoJuego === 'piedra_papel_tijera') {
-            <div class="tablero-ppt">
+            <div class="arena-ppt">
+              <!-- Marcador visual con orbes de victoria (mejor de 3) -->
+              <div class="marcador-orbes-ppt">
+                <div class="lado-jugador">
+                  <span class="nombre-lado">{{ partida.nombreJugador1 }}</span>
+                  <div class="orbes">
+                    <span class="orbe" [class.activo]="datosPpt.puntosRondaJugador1 >= 1"></span>
+                    <span class="orbe" [class.activo]="datosPpt.puntosRondaJugador1 >= 2"></span>
+                  </div>
+                </div>
+
+                <div class="badge-ronda-ppt">R{{ datosPpt.rondaActual }}</div>
+
+                <div class="lado-jugador">
+                  <span class="nombre-lado">{{ partida.nombreJugador2 }}</span>
+                  <div class="orbes">
+                    <span class="orbe" [class.activo]="datosPpt.puntosRondaJugador2 >= 1"></span>
+                    <span class="orbe" [class.activo]="datosPpt.puntosRondaJugador2 >= 2"></span>
+                  </div>
+                </div>
+              </div>
+
+              <!-- Zona central de enfrentamiento (VS) -->
+              <div class="zona-vs-ppt">
+                <div class="slot-jugada" [class.listo]="!!datosPpt.eleccionJugador1">
+                  <span class="emoji-gigante">
+                    {{
+                      datosPpt.ultimaJugadaJugador1
+                        ? (datosPpt.ultimaJugadaJugador1 === 'piedra'
+                            ? '🪨'
+                            : datosPpt.ultimaJugadaJugador1 === 'papel'
+                              ? '📄'
+                              : '✂️')
+                        : datosPpt.eleccionJugador1
+                          ? '🔒'
+                          : '⏳'
+                    }}
+                  </span>
+                </div>
+
+                <span class="texto-vs-neon">VS</span>
+
+                <div class="slot-jugada" [class.listo]="!!datosPpt.eleccionJugador2">
+                  <span class="emoji-gigante">
+                    {{
+                      datosPpt.ultimaJugadaJugador2
+                        ? (datosPpt.ultimaJugadaJugador2 === 'piedra'
+                            ? '🪨'
+                            : datosPpt.ultimaJugadaJugador2 === 'papel'
+                              ? '📄'
+                              : '✂️')
+                        : datosPpt.eleccionJugador2
+                          ? '🔒'
+                          : '⏳'
+                    }}
+                  </span>
+                </div>
+              </div>
+
+              @if (datosPpt.ultimoResultadoRonda) {
+                <div class="banner-resultado-ronda">
+                  {{
+                    datosPpt.ultimoResultadoRonda === 'empate'
+                      ? '🤝 ¡EMPATE EN ESTA RONDA!'
+                      : (datosPpt.ultimoResultadoRonda === 'jugador1' && soyJugador1) ||
+                          (datosPpt.ultimoResultadoRonda === 'jugador2' && !soyJugador1)
+                        ? '🔥 ¡GANASTE LA RONDA!'
+                        : '💥 PUNTO PARA EL RIVAL'
+                  }}
+                </div>
+              }
+
+              <!-- Selector de 3 cartas tácticas -->
               @if (yaElegiPpt) {
                 <div class="mensaje-espera-ppt">
-                  ✅ Ya elegiste tu jugada. Esperando al rival...
+                  🔒 Jugada bloqueada. Esperando al rival...
                 </div>
               } @else {
-                <ion-grid>
-                  <ion-row>
-                    <ion-col size="4">
-                      <ion-button expand="block" color="tertiary" (click)="seleccionarPpt('piedra')">
-                        🪨 Piedra
-                      </ion-button>
-                    </ion-col>
-                    <ion-col size="4">
-                      <ion-button expand="block" color="secondary" (click)="seleccionarPpt('papel')">
-                        📄 Papel
-                      </ion-button>
-                    </ion-col>
-                    <ion-col size="4">
-                      <ion-button expand="block" color="primary" (click)="seleccionarPpt('tijera')">
-                        ✂️ Tijera
-                      </ion-button>
-                    </ion-col>
-                  </ion-row>
-                </ion-grid>
+                <div class="cartas-ppt">
+                  <button type="button" class="carta-ppt piedra" (click)="seleccionarPpt('piedra')">
+                    <span class="icono-carta">🪨</span>
+                    <span class="nombre-carta">PIEDRA</span>
+                  </button>
+                  <button type="button" class="carta-ppt papel" (click)="seleccionarPpt('papel')">
+                    <span class="icono-carta">📄</span>
+                    <span class="nombre-carta">PAPEL</span>
+                  </button>
+                  <button type="button" class="carta-ppt tijera" (click)="seleccionarPpt('tijera')">
+                    <span class="icono-carta">✂️</span>
+                    <span class="nombre-carta">TIJERA</span>
+                  </button>
+                </div>
               }
             </div>
           }
@@ -160,7 +227,7 @@
             </div>
           }
 
-          <!-- 5. TABLERO DAMAS CLÁSICAS (8x8) --><!-- 5. TABLERO DAMAS ESPAÑOLAS (8x8) -->
+          <!-- 5. TABLERO DAMAS ESPAÑOLAS (8x8) -->
           @if (partida.tipoJuego === 'damas') {
             <div class="tablero-8x8-contenedor">
               <div class="marcador-memoria">

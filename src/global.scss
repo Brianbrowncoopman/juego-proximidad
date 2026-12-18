@@ -14,3 +14,45 @@
 
 /* Estilos obligatorios para el renderizado correcto del mapa Leaflet */
 @import "leaflet/dist/leaflet.css";
+
+/* === FOOTER FIJO GLOBAL @BRBC === */
+.footer-brbc {
+  position: fixed;
+  bottom: 0;
+  left: 0;
+  right: 0;
+  z-index: 10000;
+  height: 36px;
+  background: rgba(15, 23, 42, 0.94);
+  backdrop-filter: blur(8px);
+  border-top: 1px solid rgba(148, 163, 184, 0.16);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.enlace-footer-brbc {
+  color: #cbd5e1;
+  font-size: 0.78rem;
+  text-decoration: none;
+  letter-spacing: 0.02em;
+  padding: 6px 14px;
+  border-radius: 999px;
+  transition: color 0.15s ease, background 0.15s ease;
+
+  strong {
+    color: #38bdf8;
+    font-weight: 700;
+  }
+
+  &:hover,
+  &:active {
+    color: #ffffff;
+    background: rgba(56, 189, 248, 0.14);
+  }
+}
+
+/* Espacio inferior para que el contenido nunca quede escondido detrás del footer */
+ion-content {
+  --padding-bottom: 52px;
+}

@@ -1,10 +1,25 @@
 import { Injectable, inject, signal } from '@angular/core';
-import { Database, onValue, query, ref, remove, set, update, orderByChild, startAt, endAt } from '@angular/fire/database';
+import {
+  Database,
+  endAt,
+  onValue,
+  orderByChild,
+  query,
+  ref,
+  remove,
+  set,
+  startAt,
+  update,
+} from '@angular/fire/database';
 import { Capacitor } from '@capacitor/core';
 import { Geolocation, type Position } from '@capacitor/geolocation';
 import * as geofire from 'geofire-common';
 
-import type { EstadoJugador, JugadorCercano, UbicacionJugador } from '../modelos/radar-juegos.modelos';
+import type {
+  EstadoJugador,
+  JugadorCercano,
+  UbicacionJugador,
+} from '../modelos/radar-juegos.modelos';
 
 @Injectable({
   providedIn: 'root',
@@ -28,9 +43,111 @@ export class RadarProximidadService {
   // Señal para controlar si el jugador activó el modo fantasma (ocultarse del mapa)
   public modoFantasmaActivo = signal<boolean>(false);
 
+  // Señales reactivas para controlar el botón y los avisos en pantalla
+  public ubicacionActiva = signal<boolean>(false);
+  public errorUbicacion = signal<string>('');
+  public solicitandoUbicacion = signal<boolean>(false);
+
   // Identificadores internos para limpiar los observadores de GPS al salir
   private idObservadorCapacitor: string | null = null;
   private idObservadorWeb: number | null = null;
+
+  // Se llama DIRECTAMENTE desde el (click) del botón para que iOS/Safari y Android muestren el diálogo
+  public async solicitarUbicacionDirecta(
+    idUsuario: string,
+    nombreJugador: string,
+  ): Promise<boolean> {
+    this.errorUbicacion.set('');
+    this.solicitandoUbicacion.set(true);
+
+    // 1. Si es app nativa Android o iOS (Capacitor)
+    if (Capacitor.isNativePlatform()) {
+      try {
+        const estadoPermiso = await Geolocation.requestPermissions();
+        if (estadoPermiso.location !== 'granted' && estadoPermiso.coarseLocation !== 'granted') {
+          this.ubicacionActiva.set(false);
+          this.errorUbicacion.set(
+            'Se requieren permisos de ubicación GPS para usar el radar de jugadores.',
+          );
+          return false;
+        }
+
+        const posicion = await Geolocation.getCurrentPosition({
+          enableHighAccuracy: true,
+          timeout: 12000,
+          maximumAge: 0,
+        });
+
+        this.ubicacionActiva.set(true);
+        this.errorUbicacion.set('');
+        this.procesarNuevaCoordenada(
+          idUsuario,
+          nombreJugador,
+          posicion.coords.latitude,
+          posicion.coords.longitude,
+        );
+        return true;
+      } catch (error) {
+        this.ubicacionActiva.set(false);
+        this.errorUbicacion.set(
+          'No se pudo obtener tu posición GPS. Verifica que la ubicación del teléfono esté encendida.',
+        );
+        console.error('Error GPS nativo:', error);
+        return false;
+      } finally {
+        this.solicitandoUbicacion.set(false);
+      }
+    }
+
+    // 2. Si es navegador web (Safari iOS / Chrome Android / PC)
+    if (!('geolocation' in navigator)) {
+      this.errorUbicacion.set('Tu navegador no soporta geolocalización.');
+      this.solicitandoUbicacion.set(false);
+      return false;
+    }
+
+    return new Promise<boolean>((resolve) => {
+      navigator.geolocation.getCurrentPosition(
+        (posicion) => {
+          this.ubicacionActiva.set(true);
+          this.solicitandoUbicacion.set(false);
+          this.errorUbicacion.set('');
+
+          this.procesarNuevaCoordenada(
+            idUsuario,
+            nombreJugador,
+            posicion.coords.latitude,
+            posicion.coords.longitude,
+          );
+          resolve(true);
+        },
+        (error) => {
+          this.ubicacionActiva.set(false);
+          this.solicitandoUbicacion.set(false);
+
+          if (error.code === error.PERMISSION_DENIED) {
+            this.errorUbicacion.set(
+              'Permiso de ubicación denegado. En iPhone revisa Ajustes → Privacidad → Localización → Sitios web de Safari. En Android toca el candado junto a la URL → Permisos → Ubicación.',
+            );
+          } else if (error.code === error.POSITION_UNAVAILABLE) {
+            this.errorUbicacion.set(
+              'No se pudo obtener tu posición GPS. Verifica que la ubicación del teléfono esté encendida.',
+            );
+          } else {
+            this.errorUbicacion.set(
+              'Tiempo de espera agotado al buscar señal GPS. Intenta nuevamente en un lugar despejado.',
+            );
+          }
+          resolve(false);
+        },
+        {
+          enableHighAccuracy: true,
+          timeout: 12000,
+          maximumAge: 0,
+        },
+      );
+    });
+  }
 
   // Método para iniciar el rastreo GPS (compatible con Android, iOS y Navegador Web)
   public async iniciarRadar(idUsuario: string, nombreJugador: string): Promise<void> {
@@ -38,6 +155,7 @@ export class RadarProximidadService {
     if (Capacitor.isNativePlatform()) {
       const estadoPermiso = await Geolocation.requestPermissions();
       if (estadoPermiso.location !== 'granted' && estadoPermiso.coarseLocation !== 'granted') {
+        this.ubicacionActiva.set(false);
         throw new Error('Se requieren permisos de ubicación GPS para usar el radar de jugadores.');
       }
 
@@ -53,6 +171,8 @@ export class RadarProximidadService {
             return;
           }
           if (posicion) {
+            this.ubicacionActiva.set(true);
+            this.errorUbicacion.set('');
             this.procesarNuevaCoordenada(
               idUsuario,
               nombreJugador,
@@ -65,13 +185,16 @@ export class RadarProximidadService {
       return;
     }
 
-    // 2. Si estamos en Navegador Web (PC), usamos directamente la API estándar del navegador
+    // 2. Si estamos en Navegador Web (PC / móvil), usamos directamente la API estándar del navegador
     if (!('geolocation' in navigator)) {
+      this.errorUbicacion.set('Tu navegador no soporta geolocalización.');
       throw new Error('Tu navegador no soporta geolocalización.');
     }
 
     this.idObservadorWeb = navigator.geolocation.watchPosition(
       (posicion) => {
+        this.ubicacionActiva.set(true);
+        this.errorUbicacion.set('');
         this.procesarNuevaCoordenada(
           idUsuario,
           nombreJugador,
@@ -80,6 +203,7 @@ export class RadarProximidadService {
         );
       },
       (error) => {
+        this.ubicacionActiva.set(false);
         console.error('Error de geolocalización web:', error.message);
       },
       {
@@ -222,6 +346,9 @@ export class RadarProximidadService {
       navigator.geolocation.clearWatch(this.idObservadorWeb);
       this.idObservadorWeb = null;
     }
+
+    this.ubicacionActiva.set(false);
+    this.errorUbicacion.set('');
 
     if (idUsuario) {
       const referenciaUbicacion = ref(this.baseDatos, `ubicaciones/${idUsuario}`);

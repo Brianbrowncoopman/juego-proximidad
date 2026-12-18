@@ -127,6 +127,29 @@
   } @else {
     <!-- VISTA 2: CONTENIDO PRINCIPAL CON SESIÓN INICIADA (Usamos [hidden] para no destruir el mapa) -->
     <div [hidden]="pestanaActiva() !== 'radar'">
+      @if (!servicioRadar.ubicacionActiva()) {
+        <div class="banner-gps">
+          <p class="texto-banner-gps">
+            📍 Activa tu ubicación para aparecer en el radar y ver jugadores cerca de ti.
+          </p>
+          <ion-button
+            expand="block"
+            color="success"
+            [disabled]="servicioRadar.solicitandoUbicacion()"
+            (click)="activarGpsManual()"
+          >
+            {{
+              servicioRadar.solicitandoUbicacion()
+                ? 'Buscando señal GPS...'
+                : 'Activar Ubicación (GPS)'
+            }}
+          </ion-button>
+
+          @if (servicioRadar.errorUbicacion()) {
+            <p class="error-banner-gps">{{ servicioRadar.errorUbicacion() }}</p>
+          }
+        </div>
+}
       <!-- TARJETA DEL MAPA EN TIEMPO REAL -->
       <ion-card class="tarjeta-mapa">
         <div class="contenedor-mapa-relativo">

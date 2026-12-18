@@ -9,11 +9,8 @@ import {
   IonCardSubtitle,
   IonCardTitle,
   IonChip,
-  IonCol,
-  IonGrid,
   IonIcon,
   IonLabel,
-  IonRow,
 } from '@ionic/angular';
 import { addIcons } from 'ionicons';
 import { chatbubbleEllipsesOutline, closeCircleOutline, trophyOutline } from 'ionicons/icons';
@@ -46,11 +43,8 @@ import { PartidasJuegosService } from '../../servicios/partidas-juegos.service';
     IonCardSubtitle,
     IonCardTitle,
     IonChip,
-    IonCol,
-    IonGrid,
     IonIcon,
     IonLabel,
-    IonRow,
   ],
 })
 export class ArenaJuegoComponent {

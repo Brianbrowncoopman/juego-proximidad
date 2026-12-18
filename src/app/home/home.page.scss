@@ -1,7 +1,9 @@
 .insignia-puntos-header {
   margin-right: 6px;
   padding: 6px 10px;
-  font-size: 0.85rem;
+  font-size: 0.82rem;
+  font-weight: 800;
+  border-radius: 999px;
 }
 
 /* Pantalla de Login */
@@ -9,33 +11,41 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  min-height: 80vh;
+  min-height: 78vh;
 }
 
 .tarjeta-login {
   width: 100%;
   max-width: 420px;
-  border-radius: 16px;
+  border-radius: 20px;
+  background: linear-gradient(165deg, #131c31 0%, #0f172a 100%);
+  border: 1px solid rgba(59, 130, 246, 0.25);
 }
 
 .descripcion-login {
   margin-bottom: 16px;
-  line-height: 1.45;
-  color: var(--ion-color-medium);
+  line-height: 1.5;
+  color: #94a3b8;
+  font-size: 0.9rem;
 }
 
 .campo-apodo {
-  margin-bottom: 16px;
+  margin-bottom: 14px;
+  --background: rgba(15, 23, 42, 0.7);
+  --border-color: rgba(148, 163, 184, 0.28);
+  --border-radius: 12px;
 }
 
 .boton-entrar {
-  margin-top: 8px;
+  margin-top: 10px;
+  font-weight: 700;
 }
 
 /* Mapa Radar */
 .tarjeta-mapa {
   margin-bottom: 14px;
   overflow: hidden;
+  border-radius: 18px;
 }
 
 .contenedor-mapa-relativo {
@@ -56,19 +66,21 @@
   right: 12px;
   z-index: 1000;
   --border-radius: 50%;
-  width: 40px;
-  height: 40px;
+  width: 42px;
+  height: 42px;
+  --box-shadow: 0 4px 14px rgba(0, 0, 0, 0.35);
 }
 
 .control-radio {
-  margin-top: 6px;
+  margin-top: 8px;
 
   .etiqueta-radio {
     display: flex;
     justify-content: space-between;
     align-items: center;
-    font-size: 0.9rem;
+    font-size: 0.88rem;
     font-weight: 600;
+    color: #e2e8f0;
   }
 
   ion-range {
@@ -80,7 +92,8 @@
 .item-fantasma {
   --padding-start: 0;
   --inner-padding-end: 0;
-  font-size: 0.88rem;
+  font-size: 0.86rem;
+  color: #cbd5e1;
 }
 
 /* Lista de Jugadores Cercanos */
@@ -88,63 +101,93 @@
   display: flex;
   align-items: center;
   gap: 8px;
-  font-size: 1.1rem;
+  font-size: 1.05rem;
+  font-weight: 700;
+  color: #f8fafc;
 }
 
 .sin-jugadores {
   text-align: center;
-  padding: 16px 8px;
-  color: var(--ion-color-medium);
+  padding: 18px 8px;
+  color: #94a3b8;
+  font-size: 0.88rem;
 }
 
 .tarjeta-rival {
-  border: 1px solid var(--ion-color-light-shade);
-  border-radius: 12px;
+  border: 1px solid rgba(148, 163, 184, 0.16);
+  border-radius: 14px;
   padding: 12px;
   margin-bottom: 10px;
-  background: var(--ion-color-light);
+  background: rgba(15, 23, 42, 0.65);
 }
 
 .info-rival {
   display: flex;
   justify-content: space-between;
   align-items: center;
-  margin-bottom: 8px;
+  margin-bottom: 10px;
+  color: #f1f5f9;
 
   .distancia-texto {
-    font-size: 0.85rem;
-    color: var(--ion-color-medium);
+    font-size: 0.82rem;
+    color: #94a3b8;
     margin-top: 2px;
   }
 }
 
 .botones-juegos-rival {
-  display: flex;
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
   gap: 6px;
-  flex-wrap: wrap;
 
   ion-button {
-    flex: 1;
-    min-width: 90px;
     margin: 0;
+    font-size: 0.74rem;
+    font-weight: 700;
+    --border-radius: 10px;
   }
 }
 
 .estado-ocupado,
 .estado-lejos {
-  font-size: 0.82rem;
-  color: var(--ion-color-medium);
+  font-size: 0.8rem;
+  color: #94a3b8;
   margin: 4px 0 0;
 }
 
 /* Tabla de Ranking */
 .posicion-numero {
-  font-size: 1.25rem;
+  font-size: 1.2rem;
   font-weight: 800;
   min-width: 34px;
   text-align: center;
 }
 
 .mi-fila-ranking {
-  --background: rgba(37, 99, 235, 0.08);
+  --background: rgba(59, 130, 246, 0.14);
+  border-radius: 10px;
+}
+
+/* Banner de GPS */
+.banner-gps {
+  background: rgba(16, 185, 129, 0.12);
+  border: 1px solid rgba(16, 185, 129, 0.4);
+  border-radius: 14px;
+  padding: 12px 14px;
+  margin-bottom: 12px;
+}
+
+.texto-banner-gps {
+  margin: 0 0 8px;
+  font-size: 0.85rem;
+  color: #e2e8f0;
+  text-align: center;
+}
+
+.error-banner-gps {
+  margin: 8px 0 0;
+  font-size: 0.78rem;
+  color: #fca5a5;
+  text-align: center;
+  line-height: 1.35;
 }
